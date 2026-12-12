@@ -1981,7 +1981,7 @@ for (const s of [-1, 1]) {
   legs.push({ s, thigh, shin, shoe, hip: new THREE.Vector3(s * 0.1, HIP.y, HIP.z) });
 }
 
-const CAPE_W = 0.98, CAPE_L = 1.02;
+const CAPE_W = 0.92, CAPE_L = 0.84;
 function capeTexture() {
   const S = 256, { c, x } = canvas2d(S, S);
   const g = x.createLinearGradient(0, 0, S, 0);
@@ -2025,7 +2025,8 @@ const capeGeo = new THREE.PlaneGeometry(1, 1, 10, 14);
     const width = CAPE_W * (0.34 + 0.66 * Math.pow(t, 0.75));
     p.setX(i, u * width);
     p.setY(i, -t * CAPE_L);
-    p.setZ(i, Math.cos(u * Math.PI) * 0.17 * (1 - t * 0.55) + 0.05 * Math.sin(t * 3.1));
+    p.setZ(i, Math.cos(u * Math.PI) * 0.17 * (1 - t * 0.55) + 0.05 * Math.sin(t * 3.1)
+      + 0.055 * Math.sin(u * Math.PI * 2.6) * Math.pow(t, 0.7));
   }
   capeGeo.computeVertexNormals();
 }
@@ -2150,11 +2151,14 @@ function desiredCam() {
       pos.y += 0.75;
       look.copy(base).add(new THREE.Vector3(0, 1.5, 0));
       break;
-    default: // chase
-      pos = base.clone().addScaledVector(fwd, -2.95 * CAM_BACK).addScaledVector(right, -0.1);
-      pos.y += 1.18 * CAM_UP;
-      look.copy(base).add(new THREE.Vector3(0, 1.26, 0)).addScaledVector(fwd, 2.8);
+    default: { // chase
+      // tall screens (phone held upright): pull back a little and aim lower so the road fills the frame
+      const tall = clamp((1 / camera.aspect - 1.4) / 1.2, 0, 1);
+      pos = base.clone().addScaledVector(fwd, -(2.95 + 0.75 * tall) * CAM_BACK).addScaledVector(right, -0.1);
+      pos.y += (1.18 - 0.05 * tall) * CAM_UP;
+      look.copy(base).add(new THREE.Vector3(0, 1.26 - 0.66 * tall, 0)).addScaledVector(fwd, 2.8 + 1.4 * tall);
       break;
+    }
   }
   // keep the camera above the ground and over the road, never inside the flowers
   if (state.camMode !== 1) {
@@ -2538,11 +2542,13 @@ function animateRider(dt, t) {
     const wave = Math.sin(k * 5.4 - t * 7.2 + bx * 4.2);
     const wave2 = Math.cos(k * 3.1 - t * 5.0 + bx * 2.4);
     pos.setZ(i, wave * (0.06 + 0.16 * spdF) * k + k * k * 0.46 * spdF);
-    pos.setX(i, bx - k * k * 0.30 * spdF + wave2 * 0.06 * k);
+    pos.setX(i, bx - k * k * 0.40 * spdF + wave2 * 0.07 * k);
     pos.setY(i, by + k * k * 0.20 * spdF);
   }
   pos.needsUpdate = true;
   capeGeo.computeVertexNormals();
+  cape.rotation.z = Math.sin(t * 1.9) * 0.05 * spdF - 0.07 * spdF;
+  cape.rotation.y = Math.sin(t * 1.35 + 1.1) * 0.10 * spdF;
 
   // body lean & bob
   state.lean = lerp(state.lean, state.steer * clamp(spd / 6, 0, 1) * 0.42, 1 - Math.exp(-8 * dt));
@@ -2661,4 +2667,4 @@ document.getElementById('boot').classList.add('hide');
 setTimeout(() => { const b = document.getElementById('boot'); if (b) b.style.display = 'none'; }, 500);
 </script>
 </body>
-</html>
+                                                                                   </html>
